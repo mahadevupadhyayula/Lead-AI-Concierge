@@ -1,229 +1,55 @@
 import { LitElement, css, html } from 'lit';
 import type { ConciergeConfig, FunnelStep } from '@lead-ai-concierge/shared';
 
-type Answers = Record<string, string | string[]>;
-const storageKey = 'lead-ai-concierge:session';
-export class WorkflowAuditConcierge extends LitElement {
-  static properties = {
-    openState: { state: true },
-    index: { state: true },
-    answers: { state: true },
-    otherText: { state: true },
-    config: { state: true },
-  };
-  static styles = css`
-    :host {
-      font: inherit;
-      color: #111827;
-    }
-    button,
-    input {
-      font: inherit;
-    }
-    dialog {
-      border: 0;
-      border-radius: 16px;
-      max-width: 520px;
-      width: calc(100vw - 32px);
-      padding: 0;
-      box-shadow: 0 20px 50px #0005;
-    }
-    dialog::backdrop {
-      background: #11182799;
-    }
-    .shell {
-      padding: 24px;
-    }
-    .progress {
-      height: 6px;
-      background: #e5e7eb;
-      border-radius: 9px;
-    }
-    .progress i {
-      display: block;
-      height: 100%;
-      background: var(--concierge-accent, #2563eb);
-      border-radius: inherit;
-    }
-    .choices {
-      display: grid;
-      gap: 10px;
-    }
-    .choice {
-      padding: 13px;
-      text-align: left;
-      border: 1px solid #d1d5db;
-      border-radius: 10px;
-      background: white;
-      cursor: pointer;
-    }
-    .choice[aria-pressed='true'] {
-      border-color: #2563eb;
-      background: #eff6ff;
-    }
-    .row {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      margin-top: 20px;
-    }
-    .warning {
-      font-size: 0.83rem;
-      color: #4b5563;
-    }
-    button:focus-visible,
-    input:focus-visible {
-      outline: 3px solid #f59e0b;
-      outline-offset: 2px;
-    }
-    @media (prefers-reduced-motion: reduce) {
-      * {
-        scroll-behavior: auto;
-      }
-    }
-  `;
-  openState = false;
-  index = 0;
-  answers: Answers = {};
-  otherText = '';
-  config?: ConciergeConfig;
-  connectedCallback() {
-    super.connectedCallback();
-    this.load();
-  }
-  async load() {
-    const inline = this.getAttribute('config');
-    if (inline) {
-      this.config = JSON.parse(inline);
-      return;
-    }
-    const base = this.getAttribute('api-base-url');
-    const site = this.getAttribute('site-id');
-    if (base && site) {
-      const r = await fetch(`${base}/v1/config/${site}`);
-      if (r.ok) this.config = await r.json();
-    }
-  }
-  open() {
-    this.openState = true;
-    this.updateComplete.then(() => this.renderRoot.querySelector('dialog')?.showModal());
-  }
-  close() {
-    this.openState = false;
-    this.renderRoot.querySelector('dialog')?.close();
-  }
-  reset() {
-    this.index = 0;
-    this.answers = {};
-    this.otherText = '';
-    sessionStorage.removeItem(storageKey);
-  }
-  get step() {
-    return this.config?.steps[this.index];
-  }
-  save() {
-    sessionStorage.setItem(
-      storageKey,
-      JSON.stringify({ expires: Date.now() + 86400000, index: this.index, answers: this.answers }),
-    );
-  }
-  restore() {
-    const raw = sessionStorage.getItem(storageKey);
-    if (!raw) return;
-    const saved = JSON.parse(raw);
-    if (saved.expires > Date.now()) {
-      this.index = saved.index;
-      this.answers = saved.answers;
-    } else sessionStorage.removeItem(storageKey);
-  }
-  select(value: string) {
-    const s = this.step!;
-    if (s.type === 'multi_select') {
-      const old = (this.answers[s.id] as string[] | undefined) ?? [];
-      this.answers = {
-        ...this.answers,
-        [s.id]: old.includes(value) ? old.filter((v) => v !== value) : [...old, value],
-      };
-    } else this.answers = { ...this.answers, [s.id]: value };
-    this.requestUpdate();
-  }
-  next() {
-    const s = this.step!;
-    const v = this.answers[s.id];
-    if (!v || (Array.isArray(v) && !v.length)) return;
-    if ((Array.isArray(v) ? v : [v]).includes('other') && this.otherText.trim()) {
-      this.answers = { ...this.answers, [`${s.id}_other_text`]: this.otherText.trim() };
-      this.otherText = '';
-    } else if ((Array.isArray(v) ? v : [v]).includes('other')) {
-      this.requestUpdate();
-      return;
-    }
-    if (this.index === this.config!.steps.length - 1) {
-      sessionStorage.removeItem(storageKey);
-      this.dispatchEvent(
-        new CustomEvent('workflow-audit:completed', {
-          bubbles: true,
-          composed: true,
-          detail: { answers: this.answers },
-        }),
-      );
-      window.open(this.config!.bookingUrl, '_blank', 'noopener');
-      this.close();
-      return;
-    }
-    this.index++;
-    this.save();
-  }
-  renderInput(s: FunnelStep) {
-    if (s.type === 'text' || s.type === 'email')
-      return html`<input
-        aria-label=${s.prompt}
-        type=${s.type === 'email' ? 'email' : 'text'}
-        required
-        .value=${(this.answers[s.id] as string) ?? ''}
-        @input=${(e: Event) => (this.answers = { ...this.answers, [s.id]: (e.target as HTMLInputElement).value })}
-      />`;
-    const selected = this.answers[s.id];
-    const other = Array.isArray(selected) ? selected.includes('other') : selected === 'other';
-    return html`<div class="choices" role=${s.type === 'multi_select' ? 'group' : 'radiogroup'}>
-        ${s.options!.map((o) => html`<button class="choice" aria-pressed=${Array.isArray(selected) ? selected.includes(o.id) : selected === o.id} @click=${() => this.select(o.id)}>${o.label}</button>`)}
-      </div>
-      ${other ? html`<input aria-label="Tell me a little more" placeholder="Tell me a little more in a sentence or two." .value=${this.otherText} @input=${(e: Event) => (this.otherText = (e.target as HTMLInputElement).value)} />` : ''}`;
-  }
-  render() {
-    if (!this.config) return html``;
-    const s = this.step!;
-    return html`<dialog aria-label="Lead AI Concierge" @close=${() => (this.openState = false)}>
-      <div class="shell">
-        <button aria-label="Close" @click=${this.close}>×</button>
-        <div class="progress">
-          <i style=${`width:${((this.index + 1) / this.config.steps.length) * 100}%`}></i>
-        </div>
-        <p>${this.config.brandName}</p>
-        <h2>${s.prompt}</h2>
-        ${this.renderInput(s)}
-        <p class="warning">
-          Do not include passwords, API keys, confidential customer data, or sensitive internal
-          records.
-        </p>
-        <div class="row">
-          <button
-            ?disabled=${this.index === 0}
-            @click=${() => {
-              this.index--;
-              this.save();
-            }}
-          >
-            Back</button
-          ><button @click=${() => this.next()}>
-            ${this.index === this.config!.steps.length - 1 ? 'Book a call' : 'Continue'}
-          </button>
-        </div>
-        <a href=${this.config.bookingUrl} target="_blank" rel="noopener"
-          >You can book directly instead</a
-        >
-      </div>
-    </dialog>`;
-  }
+type Answer = string | string[];
+type Answers = Record<string, Answer>;
+type Contact = { name: string; email: string; company: string };
+type Persisted = { expires: number; index: number; answers: Answers; otherAnswers: Record<string, string>; consent: boolean };
+
+export interface MockLeadAdapter {
+  createLead(input: { answers: Answers; otherAnswers: Record<string, string>; contact: Contact }): Promise<{ id: string }>;
 }
-customElements.define('workflow-audit-concierge', WorkflowAuditConcierge);
+
+/** Deliberately local-only adapter used by the widget and demo. */
+export const mockLeadAdapter: MockLeadAdapter = {
+  async createLead() {
+    await new Promise((resolve) => window.setTimeout(resolve, 180));
+    return { id: `mock_${Date.now().toString(36)}` };
+  },
+};
+
+const storageKey = 'lead-ai-concierge:session';
+const DAY = 24 * 60 * 60 * 1000;
+const focusable = 'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+export class WorkflowAuditConcierge extends LitElement {
+  static properties = { openState: { state: true }, index: { state: true }, answers: { state: true }, otherAnswers: { state: true }, consent: { state: true }, submitted: { state: true }, config: { state: true } };
+  static styles = css`
+    :host { font-family: Inter, ui-sans-serif, system-ui, sans-serif; color: #172033; }
+    * { box-sizing: border-box; } button, input { font: inherit; } .cta, .primary { background: var(--concierge-accent, #2457d6); color: white; border: 0; border-radius: 10px; cursor: pointer; font-weight: 700; padding: 12px 17px; } .cta { font-size: 1rem; }
+    dialog { border: 0; border-radius: 18px; box-shadow: 0 24px 70px #07112e66; max-width: 580px; padding: 0; width: min(580px, calc(100vw - 32px)); } dialog::backdrop { background: #07112e99; } .shell { padding: 24px; } .top { align-items: center; display: flex; gap: 14px; justify-content: space-between; } .brand { color: #536078; font-size: .9rem; font-weight: 700; margin: 0; } .icon { background: transparent; border: 0; border-radius: 8px; cursor: pointer; font-size: 1.5rem; line-height: 1; padding: 6px 9px; } .progress { background: #e6eaf2; border-radius: 99px; height: 7px; margin: 18px 0 8px; overflow: hidden; } .progress > i { background: var(--concierge-accent, #2457d6); display: block; height: 100%; transition: width .18s ease; } .count { color: #68748b; font-size: .83rem; margin: 0; } h2 { font-size: 1.35rem; line-height: 1.3; margin: 22px 0 16px; } .choices { display: grid; gap: 10px; } .choice { background: #fff; border: 1px solid #c9d1df; border-radius: 12px; color: #172033; cursor: pointer; font-weight: 650; min-height: 52px; padding: 13px 15px; text-align: left; } .choice[aria-pressed='true'] { background: #edf3ff; border-color: var(--concierge-accent, #2457d6); box-shadow: inset 0 0 0 1px var(--concierge-accent, #2457d6); } input[type='text'], input[type='email'] { border: 1px solid #aeb9ca; border-radius: 10px; min-height: 48px; padding: 11px 12px; width: 100%; } .chips { display: flex; flex-wrap: wrap; gap: 7px; margin: 12px 0 2px; } .chip { background: #edf3ff; border-radius: 99px; color: #1744b2; font-size: .87rem; padding: 5px 10px; } .consent { align-items: flex-start; display: flex; font-size: .93rem; gap: 10px; line-height: 1.35; margin-top: 16px; } .consent input { margin-top: 3px; } .error { color: #b42318; font-size: .9rem; margin: 10px 0 0; } .warning { color: #5f6b80; font-size: .8rem; line-height: 1.4; margin: 18px 0 0; } .actions { align-items: center; display: flex; gap: 10px; justify-content: space-between; margin-top: 18px; } .secondary { background: #fff; border: 1px solid #aeb9ca; border-radius: 10px; cursor: pointer; padding: 11px 15px; } .secondary:disabled { cursor: default; opacity: .45; } .links { display: flex; gap: 14px; margin-top: 16px; } a { color: #1744b2; font-size: .88rem; } .summary { background: #f4f7fc; border: 1px solid #dbe3f0; border-radius: 12px; line-height: 1.5; padding: 14px; } .summary h3 { margin: 0 0 8px; } button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid #f4a51c; outline-offset: 3px; } @media (prefers-reduced-motion: reduce) { *, .progress > i { scroll-behavior: auto; transition: none !important; } } @media (max-width: 600px) { dialog { border-radius: 18px 18px 0 0; bottom: 0; margin: 0; max-width: none; max-height: 92dvh; width: 100vw; } .shell { max-height: 92dvh; overflow-y: auto; padding: 20px; } }
+  `;
+  openState = false; index = 0; answers: Answers = {}; otherAnswers: Record<string, string> = {}; consent = false; submitted = false; config?: ConciergeConfig; adapter: MockLeadAdapter = mockLeadAdapter; private error = ''; private returnFocus?: HTMLElement;
+  connectedCallback() { super.connectedCallback(); this.loadConfig(); this.restore(); }
+  private loadConfig() { const raw = this.getAttribute('config'); if (!raw) return; try { this.config = JSON.parse(raw) as ConciergeConfig; } catch { this.error = 'The concierge configuration is invalid.'; } }
+  open() { if (!this.config) this.loadConfig(); this.returnFocus = document.activeElement as HTMLElement; this.openState = true; this.updateComplete.then(() => { const dialog = this.dialog; if (dialog && !dialog.open) dialog.showModal(); (this.renderRoot.querySelector('.icon') as HTMLElement)?.focus(); }); }
+  close() { this.openState = false; if (this.dialog?.open) this.dialog.close(); this.returnFocus?.focus(); }
+  reset() { this.index = 0; this.answers = {}; this.otherAnswers = {}; this.consent = false; this.submitted = false; this.error = ''; sessionStorage.removeItem(storageKey); }
+  private get dialog() { return this.renderRoot.querySelector('dialog'); }
+  private get step() { return this.config?.steps[this.index]; }
+  private save() { const state: Persisted = { expires: Date.now() + DAY, index: this.index, answers: this.answers, otherAnswers: this.otherAnswers, consent: this.consent }; sessionStorage.setItem(storageKey, JSON.stringify(state)); }
+  private restore() { try { const raw = sessionStorage.getItem(storageKey); if (!raw) return; const saved = JSON.parse(raw) as Persisted; if (saved.expires > Date.now()) { this.index = saved.index; this.answers = saved.answers ?? {}; this.otherAnswers = saved.otherAnswers ?? {}; this.consent = saved.consent ?? false; } else sessionStorage.removeItem(storageKey); } catch { sessionStorage.removeItem(storageKey); } }
+  private selected(step: FunnelStep) { const value = this.answers[step.id]; return Array.isArray(value) ? value : value ? [value] : []; }
+  private select(value: string) { const step = this.step!; const prior = this.selected(step); this.answers = { ...this.answers, [step.id]: step.type === 'multi_select' ? (prior.includes(value) ? prior.filter((item) => item !== value) : [...prior, value]) : value }; this.error = ''; this.save(); }
+  private hasOther(step: FunnelStep) { return 'options' in step && this.selected(step).some((value) => step.options.some((option) => option.id === value && option.allowsOther)); }
+  private validStep(step: FunnelStep) { const value = this.answers[step.id]; if (!value || (Array.isArray(value) && !value.length)) return false; if (step.type === 'email') return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value as string); return typeof value !== 'string' || value.trim().length > 0; }
+  private async next() { const step = this.step; if (!step) return; if (!this.validStep(step)) { this.error = step.type === 'email' ? 'Enter a valid work email.' : 'Please provide an answer to continue.'; return; } if (this.hasOther(step) && !this.otherAnswers[step.id]?.trim()) { this.error = 'Tell us a little more to continue.'; return; } if (this.index < this.config!.steps.length - 1) { this.index++; this.error = ''; this.save(); return; } if (!this.consent) { this.error = 'Please confirm consent before creating your lead.'; return; } const contact = { name: String(this.answers.name ?? ''), email: String(this.answers.email ?? ''), company: String(this.answers.company ?? '') }; this.error = ''; try { await this.adapter.createLead({ answers: this.answers, otherAnswers: this.otherAnswers, contact }); this.submitted = true; sessionStorage.removeItem(storageKey); this.dispatchEvent(new CustomEvent('workflow-audit:completed', { bubbles: true, composed: true, detail: { answers: this.answers, otherAnswers: this.otherAnswers, contact } })); } catch { this.error = 'We could not create the lead. Please try direct booking instead.'; } }
+  private back() { if (this.submitted) { this.submitted = false; this.index = this.config!.steps.length - 1; } else if (this.index > 0) this.index--; this.error = ''; this.save(); }
+  private onKeydown(event: KeyboardEvent) { if (event.key === 'Escape') { event.preventDefault(); this.close(); return; } if (event.key !== 'Tab') return; const items = Array.from(this.renderRoot.querySelectorAll<HTMLElement>(focusable)); const first = items[0], last = items.at(-1); if (!first || !last) return; if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); } else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); } }
+  private optionLabel(step: FunnelStep, id: string) { return 'options' in step ? step.options.find((option) => option.id === id)?.label ?? id : id; }
+  private renderControl(step: FunnelStep) { if (step.type === 'text' || step.type === 'email') return html`<input type=${step.type === 'email' ? 'email' : 'text'} aria-label=${step.prompt} autocomplete=${step.id === 'name' ? 'name' : step.id === 'email' ? 'email' : step.id === 'company' ? 'organization' : 'off'} .value=${String(this.answers[step.id] ?? '')} @input=${(event: Event) => { this.answers = { ...this.answers, [step.id]: (event.target as HTMLInputElement).value }; this.save(); }} />`;
+    const active = this.selected(step); return html`<div class="choices" role=${step.type === 'multi_select' ? 'group' : 'radiogroup'} aria-label=${step.prompt}>${step.options!.map((option) => html`<button class="choice" aria-pressed=${active.includes(option.id)} @click=${() => this.select(option.id)}>${option.label}</button>`)}</div>${step.type === 'multi_select' && active.length ? html`<div class="chips" aria-label="Selected options">${active.map((id) => html`<span class="chip">${this.optionLabel(step, id)}</span>`)}</div>` : ''}${this.hasOther(step) ? html`<label class="warning" for="other-answer">One short follow-up</label><input id="other-answer" type="text" placeholder=${step.otherPrompt ?? 'Tell us a little more in a sentence or two.'} .value=${this.otherAnswers[step.id] ?? ''} @input=${(event: Event) => { this.otherAnswers = { ...this.otherAnswers, [step.id]: (event.target as HTMLInputElement).value }; this.save(); }} />` : ''}`; }
+  private renderSummary() { const contact = `${this.answers.name ?? 'Your name'} at ${this.answers.company ?? 'your company'}`; const challenge = this.config?.steps.find((step) => step.id === 'challenge'); const challengeText = challenge ? this.optionLabel(challenge, String(this.answers.challenge ?? 'workflow challenge')) : 'workflow challenge'; const outcome = this.config?.steps.find((step) => step.id === 'desired_outcome'); const outcomeText = outcome ? this.optionLabel(outcome, String(this.answers.desired_outcome ?? 'a clearer next step')) : 'a clearer next step'; return html`<div class="summary" aria-live="polite"><h3>Lead created</h3><p>${contact} wants to ${challengeText.toLocaleLowerCase()} and ${outcomeText.toLocaleLowerCase()}.</p><button class="secondary" @click=${this.back}>Edit answers</button></div>`; }
+  render() { if (!this.config) return html`<button class="cta" @click=${this.open}>Start workflow audit</button>`; const step = this.step; const total = this.config.steps.length; return html`<button class="cta" @click=${this.open}>Start workflow audit</button><dialog aria-label="Lead AI Concierge" @cancel=${(event: Event) => { event.preventDefault(); this.close(); }} @keydown=${this.onKeydown} @close=${() => { this.openState = false; }}><div class="shell">${this.submitted ? this.renderSummary() : html`<div class="top"><p class="brand">${this.config.brandName}</p><button class="icon" aria-label="Close concierge" @click=${this.close}>×</button></div><div class="progress" aria-label=${`Step ${this.index + 1} of ${total}`} role="progressbar" aria-valuemin="1" aria-valuemax=${total} aria-valuenow=${this.index + 1}><i style=${`width:${((this.index + 1) / total) * 100}%`}></i></div><p class="count">Question ${this.index + 1} of ${total}</p><h2>${step!.prompt}</h2>${this.renderControl(step!)}${this.index === total - 1 ? html`<label class="consent"><input type="checkbox" .checked=${this.consent} @change=${(event: Event) => { this.consent = (event.target as HTMLInputElement).checked; this.save(); }} />I agree that my details may be used to follow up about this workflow audit.</label>` : ''}${this.error ? html`<p class="error" role="alert">${this.error}</p>` : ''}<p class="warning">Please do not include passwords, API keys, confidential customer data, or sensitive internal records.</p><div class="actions"><button class="secondary" ?disabled=${this.index === 0} @click=${this.back}>Back</button><button class="primary" @click=${this.next}>${this.index === total - 1 ? 'Create lead' : 'Continue'}</button></div><div class="links"><a href="#privacy">Privacy</a><a href=${this.config.bookingUrl} target="_blank" rel="noopener">Book directly instead</a></div>`}</div></dialog>`; }
+}
+if (!customElements.get('workflow-audit-concierge')) customElements.define('workflow-audit-concierge', WorkflowAuditConcierge);
