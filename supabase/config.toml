@@ -1,0 +1,4 @@
+project_id = "lead-ai-concierge"
+
+[functions.concierge]
+verify_jwt = false

@@ -1,0 +1,175 @@
+{
+  "version": "1.0.0",
+  "brandName": "Lead AI Concierge",
+  "bookingUrl": "https://calendar.google.com/calendar/appointments/REPLACE_ME",
+  "apiBaseUrl": "http://localhost:54321/functions/v1",
+  "allowedOrigins": ["http://localhost:5173"],
+  "consentVersion": "2026-08-05",
+  "steps": [
+    { "id": "name", "type": "text", "prompt": "What should I call you?", "required": true },
+    { "id": "email", "type": "email", "prompt": "What is your work email?", "required": true },
+    { "id": "company", "type": "text", "prompt": "Which company are you with?", "required": true },
+    {
+      "id": "challenge",
+      "type": "single_select",
+      "prompt": "What challenge are you trying to solve?",
+      "required": true,
+      "options": [
+        { "id": "scattered_information", "label": "Bring scattered information into one workflow" },
+        { "id": "manual_review", "label": "Reduce manual review or repetitive work" },
+        { "id": "validation", "label": "Improve validation and decision quality" },
+        { "id": "human_approval", "label": "Add human approval before actions are taken" },
+        { "id": "auditability", "label": "Make outputs easier to review, trace, or audit" },
+        { "id": "other", "label": "Something else", "allowsOther": true }
+      ]
+    },
+    {
+      "id": "owning_team",
+      "type": "single_select",
+      "prompt": "Which team owns this workflow?",
+      "required": true,
+      "options": [
+        { "id": "revenue_sales", "label": "Revenue / Sales" },
+        { "id": "customer_success_support", "label": "Customer Success / Support" },
+        { "id": "product", "label": "Product" },
+        { "id": "operations", "label": "Operations" },
+        { "id": "finance", "label": "Finance" },
+        { "id": "legal_compliance", "label": "Legal / Compliance" },
+        { "id": "engineering_data", "label": "Engineering / Data" },
+        { "id": "other", "label": "Other", "allowsOther": true }
+      ]
+    },
+    {
+      "id": "role",
+      "type": "single_select",
+      "prompt": "What is your role?",
+      "required": true,
+      "options": [
+        { "id": "founder_executive", "label": "Founder / Executive" },
+        { "id": "functional_leader", "label": "Functional leader" },
+        { "id": "operations_leader", "label": "Operations leader" },
+        { "id": "product_leader", "label": "Product leader" },
+        { "id": "technical_data_leader", "label": "Technical / Data leader" },
+        { "id": "individual_contributor", "label": "Individual contributor" },
+        { "id": "other", "label": "Other", "allowsOther": true }
+      ]
+    },
+    {
+      "id": "workflow_pillar",
+      "type": "single_select",
+      "prompt": "Which workflow stage is closest to the problem?",
+      "required": true,
+      "options": [
+        { "id": "scattered_inputs", "label": "Inputs are scattered across tools" },
+        { "id": "ai_processing", "label": "AI needs to process or summarize information" },
+        { "id": "validation", "label": "Outputs need validation" },
+        { "id": "approval", "label": "A person needs to approve before action" },
+        { "id": "reviewable_output", "label": "Teams need a clear reviewable final output" },
+        { "id": "several_stages", "label": "It spans several stages" },
+        { "id": "other", "label": "Other", "allowsOther": true }
+      ]
+    },
+    {
+      "id": "input_types",
+      "type": "multi_select",
+      "prompt": "What does the team review today?",
+      "required": true,
+      "options": [
+        { "id": "customer_tickets", "label": "Customer tickets or conversations" },
+        { "id": "sales_records", "label": "Sales calls, accounts, or opportunities" },
+        { "id": "product_feedback", "label": "Product feedback or usage signals" },
+        { "id": "requirements", "label": "Requirements, specifications, or release notes" },
+        { "id": "documents", "label": "Documents, contracts, or policies" },
+        { "id": "operational_data", "label": "Internal requests or operational data" },
+        { "id": "other", "label": "Other", "allowsOther": true }
+      ]
+    },
+    {
+      "id": "desired_outcome",
+      "type": "single_select",
+      "prompt": "What should happen after review?",
+      "required": true,
+      "options": [
+        { "id": "decision", "label": "Make a decision" },
+        { "id": "approve_reject", "label": "Approve or reject something" },
+        { "id": "prioritize", "label": "Prioritize work" },
+        { "id": "route", "label": "Route or assign a handoff" },
+        { "id": "follow_up", "label": "Trigger a follow-up action" },
+        { "id": "report", "label": "Create a report or recommendation" },
+        { "id": "other", "label": "Other", "allowsOther": true }
+      ]
+    },
+    {
+      "id": "frequency",
+      "type": "single_select",
+      "prompt": "How often does this happen?",
+      "required": true,
+      "options": [
+        { "id": "several_daily", "label": "Several times a day" },
+        { "id": "daily", "label": "Daily" },
+        { "id": "weekly", "label": "Weekly" },
+        { "id": "monthly", "label": "Monthly" },
+        { "id": "ad_hoc_high_impact", "label": "Ad hoc, but high impact" },
+        { "id": "other", "label": "Other", "allowsOther": true }
+      ]
+    },
+    {
+      "id": "primary_risk",
+      "type": "single_select",
+      "prompt": "What is the biggest cost or risk today?",
+      "required": true,
+      "options": [
+        { "id": "manual_effort", "label": "Too much manual effort" },
+        { "id": "slow_response", "label": "Slow response or decision-making" },
+        { "id": "inconsistent_decisions", "label": "Inconsistent decisions" },
+        { "id": "missed_details", "label": "Missed details or errors" },
+        { "id": "audit_trail", "label": "Lack of audit trail or accountability" },
+        { "id": "sensitive_action", "label": "Sensitive action without enough review" },
+        { "id": "other", "label": "Other", "allowsOther": true }
+      ]
+    },
+    {
+      "id": "approval_requirement",
+      "type": "single_select",
+      "prompt": "Does a person need to approve the result before action?",
+      "required": true,
+      "options": [
+        { "id": "always", "label": "Yes, always" },
+        { "id": "high_risk", "label": "Yes, for higher-risk cases" },
+        { "id": "visibility", "label": "No, but we need visibility" },
+        { "id": "automated", "label": "No, actions can be automated" },
+        { "id": "not_sure", "label": "Not sure yet" }
+      ]
+    },
+    {
+      "id": "systems",
+      "type": "multi_select",
+      "prompt": "Which systems are involved?",
+      "required": true,
+      "options": [
+        { "id": "jira", "label": "Jira" },
+        { "id": "linear", "label": "Linear" },
+        { "id": "zendesk", "label": "Zendesk" },
+        { "id": "slack", "label": "Slack" },
+        { "id": "notion", "label": "Notion" },
+        { "id": "crm", "label": "HubSpot / Salesforce" },
+        { "id": "analytics", "label": "Product analytics" },
+        { "id": "warehouse", "label": "Data warehouse" },
+        { "id": "google_drive", "label": "Google Drive / Docs" },
+        { "id": "other", "label": "Other", "allowsOther": true }
+      ]
+    },
+    {
+      "id": "engagement",
+      "type": "single_select",
+      "prompt": "What are you looking for?",
+      "required": true,
+      "prefillFromQuery": "engagement",
+      "options": [
+        { "id": "audit", "label": "Workflow audit" },
+        { "id": "prototype", "label": "Prototype" },
+        { "id": "not_sure", "label": "Not sure — recommend the right next step" }
+      ]
+    }
+  ]
+}
