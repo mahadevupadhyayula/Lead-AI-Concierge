@@ -1,5 +1,14 @@
 project_id = "lead-ai-concierge"
 
+[db]
+major_version = 17
+
+[studio]
+port = 54323
+
+[inbucket]
+port = 54324
+
 [api]
 schemas = ["public", "concierge_private"]
 extra_search_path = ["public", "extensions", "concierge_private"]

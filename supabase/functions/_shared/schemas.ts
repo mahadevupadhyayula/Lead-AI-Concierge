@@ -2,8 +2,17 @@
 // between session writes, lead creation, and event ingestion.
 export const MAX_JSON_BYTES = 32_000;
 export const FREE_EMAIL_DOMAINS = new Set([
-  'gmail.com', 'googlemail.com', 'yahoo.com', 'hotmail.com', 'outlook.com',
-  'live.com', 'icloud.com', 'aol.com', 'proton.me', 'protonmail.com', 'mail.com',
+  'gmail.com',
+  'googlemail.com',
+  'yahoo.com',
+  'hotmail.com',
+  'outlook.com',
+  'live.com',
+  'icloud.com',
+  'aol.com',
+  'proton.me',
+  'protonmail.com',
+  'mail.com',
 ]);
 
 export type JsonObject = Record<string, unknown>;
@@ -16,11 +25,13 @@ const string = (value: unknown, max: number, field: string, min = 1): string => 
   return normalized;
 };
 export const object = (value: unknown, field = 'payload'): JsonObject => {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(`invalid_${field}`);
+  if (!value || typeof value !== 'object' || Array.isArray(value))
+    throw new Error(`invalid_${field}`);
   return value as JsonObject;
 };
 export const uuid = (value: string, field = 'id') => {
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) throw new Error(`invalid_${field}`);
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value))
+    throw new Error(`invalid_${field}`);
   return value;
 };
 export const siteId = (value: string) => {
@@ -28,7 +39,8 @@ export const siteId = (value: string) => {
   return value;
 };
 export const optionalHoneypot = (body: JsonObject) => {
-  if (body.website !== undefined && string(body.website, 200, 'honeypot', 0) !== '') throw new Error('bot_detected');
+  if (body.website !== undefined && string(body.website, 200, 'honeypot', 0) !== '')
+    throw new Error('bot_detected');
 };
 export const businessEmail = (value: unknown) => {
   const email = string(value, 254, 'email').toLowerCase();
@@ -38,7 +50,11 @@ export const businessEmail = (value: unknown) => {
 };
 export const contact = (value: unknown): Contact => {
   const input = object(value, 'contact');
-  return { name: string(input.name, 100, 'name'), email: businessEmail(input.email), company: string(input.company, 150, 'company') };
+  return {
+    name: string(input.name, 100, 'name'),
+    email: businessEmail(input.email),
+    company: string(input.company, 150, 'company'),
+  };
 };
 export const plainObject = (value: unknown, field: string, maxKeys = 20): JsonObject => {
   const input = object(value, field);

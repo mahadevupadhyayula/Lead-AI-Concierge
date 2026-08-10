@@ -19,7 +19,7 @@ supabase db reset
 supabase functions serve concierge --env-file .env.local
 ```
 
-Create `.env.local` with local `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `ALLOWED_ORIGINS=http://localhost:5173`. Use `configs/workflow-audit.json` as the source of public funnel behavior. Replace its placeholder calendar URL and API host only when configuring a real environment.
+Copy `.env.example` to `.env.local`, fill it with values from local `supabase status`, and keep it uncommitted. Use `configs/workflow-audit.json` as the source of public funnel behavior. Replace its placeholder calendar URL and API host only when configuring a real environment.
 
 ## Repository map
 
@@ -30,3 +30,4 @@ Create `.env.local` with local `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and 
 - `docs/` — integration and operating guidance.
 
 See [integration](docs/integration.md) and [operations](docs/operations.md) for production prerequisites.
+See the [Supabase development and deployment guide](docs/supabase-development.md) for migrations, CORS, secrets, widget releases, and the explicit approval-gated production commands.

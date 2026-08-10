@@ -14,7 +14,10 @@
     "test:watch": "vitest",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "widget:build": "npm run build -w @lead-ai-concierge/widget",
+    "db:reset": "supabase db reset",
+    "functions:serve": "supabase functions serve concierge --env-file .env.local"
   },
   "devDependencies": {
     "@eslint/js": "^9.18.0",

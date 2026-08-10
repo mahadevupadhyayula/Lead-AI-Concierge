@@ -6,12 +6,19 @@ describe('Edge Function input schemas', () => {
   it('requires a business email and complete contact details', () => {
     expect(() => businessEmail('person@gmail.com')).toThrow('invalid_business_email');
     expect(() => contact({ name: 'Ada', email: 'ada@acme.test', company: 'Acme' })).not.toThrow();
-    expect(() => contact({ name: 'Ada', email: 'ada@acme.test', company: '' })).toThrow('invalid_company');
+    expect(() => contact({ name: 'Ada', email: 'ada@acme.test', company: '' })).toThrow(
+      'invalid_company',
+    );
   });
 
   it('rejects bot honeypot and oversized object shapes', () => {
     expect(() => optionalHoneypot({ website: 'https://spam.test' })).toThrow('bot_detected');
-    expect(() => plainObject(Object.fromEntries(Array.from({ length: 21 }, (_, i) => [`k${i}`, i])), 'answers')).toThrow('invalid_answers');
+    expect(() =>
+      plainObject(
+        Object.fromEntries(Array.from({ length: 21 }, (_, i) => [`k${i}`, i])),
+        'answers',
+      ),
+    ).toThrow('invalid_answers');
   });
 
   it('only accepts UUID route identifiers', () => {
@@ -23,6 +30,8 @@ describe('Edge Function input schemas', () => {
     const id = '550e8400-e29b-41d4-a716-446655440000';
     const token = await signLeadToken(id, 'test-only-secret');
     await expect(verifyLeadToken(token, id, 'test-only-secret')).resolves.toBe(true);
-    await expect(verifyLeadToken(token, '550e8400-e29b-41d4-a716-446655440001', 'test-only-secret')).resolves.toBe(false);
+    await expect(
+      verifyLeadToken(token, '550e8400-e29b-41d4-a716-446655440001', 'test-only-secret'),
+    ).resolves.toBe(false);
   });
 });
