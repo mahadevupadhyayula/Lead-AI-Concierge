@@ -1,6 +1,7 @@
-export function cors(request: Request) {
+export function cors(request: Request, configOrigins: string[] = []) {
   const origin = request.headers.get('origin') ?? '';
-  const allowed = (Deno.env.get('ALLOWED_ORIGINS') ?? '').split(',').map((x) => x.trim());
+  const fromEnv = (Deno.env.get('ALLOWED_ORIGINS') ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+  const allowed = fromEnv.length ? fromEnv : configOrigins;
   if (origin && !allowed.includes(origin)) return null;
   return {
     'Access-Control-Allow-Origin': origin || allowed[0] || '',

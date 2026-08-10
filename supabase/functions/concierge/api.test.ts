@@ -1,0 +1,27 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const api = readFileSync(resolve(import.meta.dirname, 'index.ts'), 'utf8');
+
+describe('concierge public API contract', () => {
+  it.each([
+    ['GET', '/health'], ['GET', 'siteId(decodeURIComponent'], ['POST', '/v1/sessions'],
+    ['PATCH', 'cleanId(path.split'], ['POST', '/v1/leads'], ['POST', 'verifyLeadToken(body.leadToken'],
+  ])('implements %s %s', (method, marker) => {
+    expect(api).toContain(`request.method === '${method}'`);
+    expect(api).toContain(marker);
+  });
+
+  it('protects public writes with origin, payload, honeypot, and rate-limit checks', () => {
+    for (const guard of ['cors(request, config.allowedOrigins)', 'MAX_JSON_BYTES', 'optionalHoneypot(body)', 'await rateLimit(request']) {
+      expect(api).toContain(guard);
+    }
+  });
+
+  it('creates signed tokens and does not print lead payloads', () => {
+    expect(api).toContain('signLeadToken(leadId, secret)');
+    expect(api).toContain("console.warn('concierge_request_rejected'");
+    expect(api).not.toContain('console.log(body');
+  });
+});

@@ -7,8 +7,9 @@ Configure these only in Supabase Edge Function secrets:
 - `SUPABASE_URL`
 - `SUPABASE_SERVICE_ROLE_KEY`
 - `ALLOWED_ORIGINS` — exact comma-separated production and development origins
+- `LEAD_TOKEN_SECRET` — a long random server-only value used to HMAC-sign lead tokens
 
-No Supabase Auth is used. The browser has no direct database access; RLS is enabled on both tables and the server-side Edge Function uses the service role.
+No Supabase Auth is used. The browser has no direct database access; all four tables live in the `concierge_private` schema, have RLS enabled, and have no `anon`/`authenticated` grants or policies. The server-side Edge Function is the sole caller with the service role.
 
 ## Local workflow
 
@@ -20,4 +21,4 @@ Before production, implement an operator-only deletion process keyed by lead ID 
 
 ## Current v1 boundary
 
-This scaffold deliberately has no model calls, external webhooks, CRM adapters, Auth, CAPTCHA, or deployment configuration. Add rate limiting and a signed lead token verification before accepting public production traffic; retain the plain booking link during outages.
+This scaffold deliberately has no model calls, external webhooks, CRM adapters, Auth, CAPTCHA, or deployment configuration. It uses fixed-window per-IP and per-session v1 rate limits plus HMAC-signed lead tokens. Before production, rotate the signing secret, set the exact origin allowlist, and retain the plain booking link during outages.
