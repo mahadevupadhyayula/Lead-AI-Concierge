@@ -15,4 +15,8 @@ For development, the widget accepts a `config` attribute containing the public f
 
 The custom element provides `open()`, `close()`, and `reset()`. It dispatches `workflow-audit:completed` with the captured answers. Host pages should listen for that event only for non-PII analytics and must never place contact fields or other text in event properties.
 
-The configured booking URL is opened in a new tab as the reliable v1 fallback. Test iframe compatibility with the selected Google Appointment Schedule before enabling an embedded presentation.
+After a lead is created, the widget shows the deterministic server summary and lets the visitor edit their answers. Selecting **Continue to scheduling** sends the signed `booking_opened` event to `POST /v1/leads/{leadId}/events`, then attempts to show the configured public Google Appointment Schedule inside the existing concierge popup.
+
+Google controls whether an Appointment Schedule may be framed. The popup always retains a **Choose a time** new-tab link, including when the iframe reports an error or is blocked by Google/browser framing policy; **Book directly instead** remains available throughout. Configure only the public Appointment Schedule URL. Do not add Google OAuth, Calendar/Meet API access, or any Google secret.
+
+The client records that the visitor opened scheduling; it cannot verify that an appointment was completed. Confirm booked status operationally from the calendar notification workflow (for example, the host's Google Calendar appointment notification), then update downstream CRM/operations records there.

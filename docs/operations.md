@@ -32,3 +32,7 @@ The adapter sends JSON containing the lead ID, contact, structured and â€œotherâ
 ## Current v1 boundary
 
 This scaffold deliberately has no model calls, CRM-specific adapters, Auth, CAPTCHA, or deployment configuration. It uses fixed-window per-IP and per-session v1 rate limits plus HMAC-signed lead tokens. Before production, rotate signing secrets, set the exact origin allowlist, configure and test the receiver, and retain the plain booking link during outages.
+
+## Google Appointment Schedule handoff
+
+The widget uses only the configured public Appointment Schedule URL. It does not use Google OAuth, the Google Calendar API, the Google Meet API, or Google secrets. `booking_opened` means the visitor continued from the lead summary into scheduling; it is not proof of a booked appointment. Treat the calendar's normal appointment notification workflow as the operational confirmation of a booking, and use that notification to update any CRM or follow-up process.

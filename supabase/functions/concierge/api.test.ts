@@ -42,4 +42,13 @@ describe('concierge public API contract', () => {
     expect(api).toContain("Deno.env.get('LEAD_WEBHOOK_SIGNING_SECRET')");
     expect(api).toContain("db.from('lead_webhook_attempts').insert");
   });
+
+  it('accepts a signed booking-opened event without any calendar API integration', () => {
+    expect(api).toContain("['booking_opened', 'booked', 'abandoned']");
+    expect(api).toContain(
+      '.insert({ lead_id: id, event_type: eventType, occurred_at: occurredAt })',
+    );
+    expect(api).toContain('.update({ booking_status: eventType');
+    expect(api).not.toContain('calendar.googleapis.com');
+  });
 });
